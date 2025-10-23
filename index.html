@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Attendance System - Multi-Event</title>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --primary: #4285f4;
+            --primary-dark: #3367d6;
+            --success: #34a853;
+            --warning: #fbbc04;
+            --danger: #ea4335;
+            --light: #f8f9fa;
+            --dark: #202124;
+            --border: #dadce0;
+            --shadow: 0 1px 3px rgba(60,64,67,.3);
+            --shadow-hover: 0 4px 8px rgba(60,64,67,.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--dark);
+        }
+
+        .header {
+            background: white;
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .login-container {
+            background: white;
+            border-radius: 16px;
+            padding: 3rem;
+            box-shadow: var(--shadow-hover);
+            text-align: center;
+            max-width: 450px;
+            margin: 10vh auto;
+        }
+
+        .login-container h1 {
+            margin-bottom: 0.5rem;
+            color: var(--dark);
+        }
+
+        .login-container p {
+            color: #5f6368;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            background: #dadce0;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-success {
+            background: var(--success);
+        }
+
+        .btn-success:hover {
+            background: #2d8f47;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: var(--dark);
+        }
+
+        .btn-warning:hover {
+            background: #f9ab00;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+        }
+
+        .btn-danger:hover {
+            background: #d33b2c;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-google {
+            background: white;
+            color: var(--dark);
+            border: 2px solid var(--border);
+            padding: 14px 28px;
+            font-size: 16px;
+        }
+
+        .btn-google:hover {
+            background: var(--light);
+            border-color: var(--primary);
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .file-upload {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .file-upload:hover {
+            border-color: var(--primary);
+            background: #f8f9ff;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .event-selector {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .event-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .event-card {
+            background: var(--light);
+            border-radius: 8px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .event-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .event-card.active {
+            border-color: var(--primary);
+            background: #e3f2fd;
+        }
+
+        .event-card h3 {
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+            color: var(--dark);
+        }
+
+        .event-card p {
+            font-size: 0.85rem;
+            color: #5f6368;
+        }
+
+        .event-card .delete-event {
+            float: right;
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .qr-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .qr-item {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s;
+        }
+
+        .qr-item:hover {
+            transform: translateY(-2px);
+        }
+
+        .qr-item img {
+            width: 120px;
+            height: 120px;
+            margin: 1rem 0;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+
+        .qr-item h3 {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--dark);
+            margin-bottom: 0.5rem;
+            word-wrap: break-word;
+        }
+
+        .qr-item .email {
+            font-size: 0.8rem;
+            color: #5f6368;
+            margin-bottom: 1rem;
+        }
+
+        .email-method-selector {
+            background: var(--light);
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .email-method-selector label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .email-method-selector select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .attendee-list {
+            list-style: none;
+        }
+
+        .attendee-item {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            margin: 0.5rem 0;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+            border-left: 4px solid var(--border);
+        }
+
+        .attendee-item.scanned {
+            background: #e8f5e8;
+            border-left-color: var(--success);
+        }
+
+        .attendee-info {
+            flex: 1;
+        }
+
+        .attendee-info h4 {
+            font-weight: 500;
+            color: var(--dark);
+        }
+
+        .attendee-info p {
+            font-size: 0.85rem;
+            color: #5f6368;
+            margin-top: 0.25rem;
+        }
+
+        .attendee-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .status-present {
+            background: #e8f5e8;
+            color: var(--success);
+        }
+
+        .status-absent {
+            background: #fce8e6;
+            color: var(--danger);
+        }
+
+        .video-container {
+            position: relative;
+            max-width: 500px;
+            margin: 1.5rem auto;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        #video {
+            width: 100%;
+            display: block;
+        }
+
+        .scan-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            box-shadow: inset 0 0 0 2px white;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .alert {
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alert-success {
+            background: #e8f5e8;
+            color: var(--success);
+            border: 1px solid #c3e6c3;
+        }
+
+        .alert-danger {
+            background: #fce8e6;
+            color: var(--danger);
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border: 1px solid #90caf9;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border);
+            border-top: 2px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: var(--shadow-hover);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .close {
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #5f6368;
+        }
+
+        .close:hover {
+            color: var(--dark);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 1rem;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--light);
+            border-radius: 4px;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--success);
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+
+        .info-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 1rem;
+            border-radius: 4px;
+            margin: 1rem 0;
+        }
+
+        .info-box h4 {
+            margin-bottom: 0.5rem;
+            color: #856404;
+        }
+
+        .info-box p {
+            color: #856404;
+            font-size: 0.9rem;
+            margin: 0.25rem 0;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 1rem;
+            }
+
+            .header {
+                padding: 1rem;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .qr-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+
+            .btn-group {
+                width: 100%;
+            }
+
+            .btn-group .btn {
+                flex: 1;
+            }
+
+            .attendee-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .attendee-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-qrcode"></i>
+                QR Attendance System
+            </div>
+            <div id="userInfo" class="user-info hidden">
+                <span id="userName"></span>
+                <img id="userAvatar" class="user-avatar" src="" alt="User">
+                <button class="btn btn-outline" onclick="signOut()">
+                    <i class="fas fa-sign-out-alt"></i> Sign Out
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loginScreen">
+        <div class="login-container">
+            <i class="fas fa-qrcode" style="font-size: 3rem; color: var(--primary); margin-bottom: 1rem;"></i>
+            <h1>QR Attendance System</h1>
+            <p>Sign in with your Google account to manage multiple events</p>
+            <button class="btn btn-google" onclick="signInWithGoogle()">
+                <i class="fab fa-google"></i> Sign in with Google
+            </button>
+        </div>
+    </div>
+
+    <div id="mainApp" class="hidden">
+        <div class="container">
+            <div class="event-selector">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-calendar"></i>
+                        My Events
+                    </h2>
+                    <button class="btn btn-success" onclick="showNewEventModal()">
+                        <i class="fas fa-plus"></i> Create New Event
+                    </button>
+                </div>
+                <div id="eventList" class="event-list"></div>
+            </div>
+
+            <div id="currentEventInfo" class="hidden">
+                <div class="card">
+                    <h2 id="currentEventName" style="color: var(--primary); margin-bottom: 0.5rem;"></h2>
+                    <p id="currentEventDetails" style="color: #5f6368;"></p>
+                </div>
+            </div>
+
+            <div id="mainTabs" class="tabs hidden">
+                <button class="btn tab" onclick="showSection('upload')">
+                    <i class="fas fa-upload"></i> Upload CSV
+                </button>
+                <button class="btn tab" onclick="showSection('qrcodes')">
+                    <i class="fas fa-qrcode"></i> QR Codes
+                </button>
+                <button class="btn tab" onclick="showSection('scanner')">
+                    <i class="fas fa-camera"></i> Scanner
+                </button>
+                <button class="btn tab" onclick="showSection('reports')">
+                    <i class="fas fa-chart-bar"></i> Reports
+                </button>
+            </div>
+
+            <div id="uploadSection" class="card hidden">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-upload"></i>
+                        Upload Attendee List
+                    </h2>
+                    <button class="btn btn-outline" onclick="loadSampleData()">
+                        <i class="fas fa-download"></i> Load Sample
+                    </button>
+                </div>
+
+                <div class="file-upload" ondrop="dropHandler(event)" ondragover="dragOverHandler(event)" ondragleave="dragLeaveHandler(event)" onclick="document.getElementById('csvFile').click()">
+                    <i class="fas fa-cloud-upload-alt" style="font-size: 2rem; color: var(--primary); margin-bottom: 1rem;"></i>
+                    <h3>Drop your CSV file here or click to browse</h3>
+                    <p style="color: #5f6368; margin-top: 0.5rem;">CSV must contain: name, email</p>
+                    <input type="file" id="csvFile" accept=".csv" style="display: none;" onchange="handleFileSelect(event)">
+                </div>
+            </div>
+
+            <div id="qrcodesSection" class="card hidden">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-qrcode"></i>
+                        Generated QR Codes
+                    </h2>
+                    <div class="btn-group">
+                        <button class="btn btn-warning" onclick="downloadAllQRCodes()">
+                            <i class="fas fa-download"></i> Download All
+                        </button>
+                        <button class="btn" onclick="printQRCodes()">
+                            <i class="fas fa-print"></i> Print
+                        </button>
+                    </div>
+                </div>
+
+                <div class="email-method-selector">
+                    <label><i class="fas fa-envelope"></i> Choose Email Method:</label>
+                    <select id="emailMethodSelect">
+                        <option value="directlink">Direct Link (Unlimited - QR Shows in Email!)</option>
+                        <option value="emailjs">Automatic EmailJS (200/month - Embedded QR)</option>
+                    </select>
+                </div>
+
+                <div class="info-box">
+                    <h4><i class="fas fa-info-circle"></i> Email Methods:</h4>
+                    <p><strong>✨ Direct Link:</strong> Email with clickable QR link. Unlimited! (Recommended)</p>
+                    <p><strong>🤖 EmailJS:</strong> QR embedded in email. Requires setup. 200/month free.</p>
+                </div>
+
+                <div class="btn-group" style="width: 100%;">
+                    <button class="btn btn-success" onclick="sendAllQREmails()" style="flex: 1;">
+                        <i class="fas fa-envelope"></i> Email All QR Codes
+                    </button>
+                </div>
+
+                <div id="emailProgress" class="hidden">
+                    <div class="alert alert-info">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <span id="emailProgressText">Processing...</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="emailProgressBar" class="progress-fill" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <div id="qrCodesContainer" class="qr-grid"></div>
+            </div>
+
+            <div id="scannerSection" class="card hidden">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-camera"></i>
+                        Attendance Scanner
+                    </h2>
+                    <div class="btn-group">
+                        <button id="startScanBtn" class="btn btn-success" onclick="startScanning()">
+                            <i class="fas fa-play"></i> Start Camera
+                        </button>
+                        <button id="stopScanBtn" class="btn btn-danger hidden" onclick="stopScanning()">
+                            <i class="fas fa-stop"></i> Stop Camera
+                        </button>
+                        <button class="btn btn-warning" onclick="resetAttendance()">
+                            <i class="fas fa-undo"></i> Reset All
+                        </button>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalAttendees">0</div>
+                        <div class="stat-label">Total Attendees</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, var(--success), #2d8f47);">
+                        <div class="stat-number" id="scannedCount">0</div>
+                        <div class="stat-label">Scanned</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, var(--danger), #d33b2c);">
+                        <div class="stat-number" id="remainingCount">0</div>
+                        <div class="stat-label">Remaining</div>
+                    </div>
+                </div>
+
+                <div id="scanAlert" class="hidden"></div>
+
+                <div id="videoContainer" class="video-container hidden">
+                    <video id="video" playsinline></video>
+                    <div class="scan-overlay"></div>
+                    <canvas id="canvas" class="hidden"></canvas>
+                </div>
+
+                <div id="attendeeList" class="attendee-list"></div>
+            </div>
+
+            <div id="reportsSection" class="card hidden">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-chart-bar"></i>
+                        Attendance Reports
+                    </h2>
+                    <div class="btn-group">
+                        <button class="btn btn-success" onclick="downloadAttendanceReport()">
+                            <i class="fas fa-download"></i> Download CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div id="reportsContent">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-number" id="reportTotal">0</div>
+                            <div class="stat-label">Total Registered</div>
+                        </div>
+                        <div class="stat-card" style="background: linear-gradient(135deg, var(--success), #2d8f47);">
+                            <div class="stat-number" id="reportPresent">0</div>
+                            <div class="stat-label">Present</div>
+                        </div>
+                        <div class="stat-card" style="background: linear-gradient(135deg, var(--danger), #d33b2c);">
+                            <div class="stat-number" id="reportAbsent">0</div>
+                            <div class="stat-label">Absent</div>
+                        </div>
+                        <div class="stat-card" style="background: linear-gradient(135deg, var(--warning), #f9ab00);">
+                            <div class="stat-number" id="reportPercentage">0%</div>
+                            <div class="stat-label">Attendance Rate</div>
+                        </div>
+                    </div>
+
+                    <div id="attendanceTable"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="newEventModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-plus-circle"></i> Create New Event</h3>
+                <span class="close" onclick="closeModal('newEventModal')">&times;</span>
+            </div>
+            <input type="text" id="newEventName" placeholder="Event Name (e.g., Halloween Party 2025)" />
+            <input type="text" id="newEventDesc" placeholder="Description (optional)" />
+            <button class="btn btn-success" onclick="createNewEvent()" style="width: 100%;">
+                <i class="fas fa-check"></i> Create Event
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+  apiKey: "AIzaSyDGk2GzbU7kDOL09opgJDWdDsCL-3UYNWQ",
+  authDomain: "igsa-scanner-2.firebaseapp.com",
+  databaseURL: "https://igsa-scanner-2-default-rtdb.firebaseio.com",
+  projectId: "igsa-scanner-2",
+  storageBucket: "igsa-scanner-2.firebasestorage.app",
+  messagingSenderId: "936703391089",
+  appId: "1:936703391089:web:f300f38142ea3370ed72d0",
+  measurementId: "G-W74KF6CS91"
+};
+
+        const EMAILJS_PUBLIC_KEY = "YOUR_EMAILJS_PUBLIC_KEY";
+        const EMAILJS_SERVICE_ID = "YOUR_EMAILJS_SERVICE_ID";
+        const EMAILJS_TEMPLATE_ID = "YOUR_EMAILJS_TEMPLATE_ID";
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const database = firebase.database();
+
+        let emailjsInitialized = false;
+        if (EMAILJS_PUBLIC_KEY !== "YOUR_EMAILJS_PUBLIC_KEY") {
+            try {
+                emailjs.init(EMAILJS_PUBLIC_KEY);
+                emailjsInitialized = true;
+            } catch (e) {}
+        }
+
+        let currentUser = null;
+        let events = {};
+        let currentEventId = null;
+        let attendees = [];
+        let stream = null;
+        let scanningActive = false;
+
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                currentUser = {
+                    uid: user.uid,
+                    name: user.displayName,
+                    email: user.email,
+                    picture: user.photoURL
+                };
+                showMainApp();
+                loadEventsFromFirebase();
+            } else {
+                currentUser = null;
+                document.getElementById('loginScreen').classList.remove('hidden');
+                document.getElementById('mainApp').classList.add('hidden');
+            }
+        });
+
+        function signInWithGoogle() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider)
+                .then(() => showAlert('Signed in successfully!', 'success'))
+                .catch((error) => showAlert('Error: ' + error.message, 'danger'));
+        }
+
+        function signOut() { auth.signOut(); }
+
+        function showMainApp() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            document.getElementById('userInfo').classList.remove('hidden');
+            document.getElementById('userName').textContent = currentUser.name;
+            document.getElementById('userAvatar').src = currentUser.picture;
+        }
+
+        function loadEventsFromFirebase() {
+            database.ref('users/' + currentUser.uid + '/events').on('value', (snapshot) => {
+                events = snapshot.val() || {};
+                displayEvents();
+                const eventIds = Object.keys(events);
+                if (eventIds.length > 0 && !currentEventId) selectEvent(eventIds[eventIds.length - 1]);
+            });
+        }
+
+        function displayEvents() {
+            const eventList = document.getElementById('eventList');
+            eventList.innerHTML = '';
+
+            if (Object.keys(events).length === 0) {
+                eventList.innerHTML = '<p style="text-align: center; color: #5f6368; grid-column: 1/-1;">No events yet. Create your first event!</p>';
+                return;
+            }
+
+            Object.keys(events).forEach(eventId => {
+                const event = events[eventId];
+                const card = document.createElement('div');
+                card.className = `event-card ${currentEventId === eventId ? 'active' : ''}`;
+                card.onclick = () => selectEvent(eventId);
+
+                const attendeeCount = event.attendees ? event.attendees.length : 0;
+                const scannedCount = event.attendees ? event.attendees.filter(a => a.scanned).length : 0;
+
+                card.innerHTML = `
+                    <i class="fas fa-trash delete-event" onclick="deleteEvent(event, '${eventId}')"></i>
+                    <h3>${event.name}</h3>
+                    <p>${event.description || 'No description'}</p>
+                    <p style="margin-top: 0.5rem;"><strong>${scannedCount}/${attendeeCount}</strong> attended</p>
+                    <p style="font-size: 0.75rem; color: #999;">Created: ${new Date(event.createdAt).toLocaleDateString()}</p>
+                `;
+
+                eventList.appendChild(card);
+            });
+        }
+
+        function showNewEventModal() {
+            document.getElementById('newEventModal').style.display = 'block';
+        }
+
+        function createNewEvent() {
+            const name = document.getElementById('newEventName').value.trim();
+            const description = document.getElementById('newEventDesc').value.trim();
+
+            if (!name) {
+                showAlert('Please enter an event name', 'danger');
+                return;
+            }
+
+            const eventId = 'event_' + Date.now();
+            database.ref('users/' + currentUser.uid + '/events/' + eventId).set({
+                name, description,
+                createdAt: firebase.database.ServerValue.TIMESTAMP,
+                createdBy: currentUser.email,
+                attendees: []
+            }).then(() => {
+                closeModal('newEventModal');
+                showAlert('Event created!', 'success');
+                selectEvent(eventId);
+            });
+        }
+
+        function selectEvent(eventId) {
+            currentEventId = eventId;
+            const event = events[eventId];
+            attendees = event.attendees || [];
+
+            document.getElementById('currentEventInfo').classList.remove('hidden');
+            document.getElementById('currentEventName').textContent = event.name;
+            document.getElementById('currentEventDetails').textContent = event.description || 'No description';
+            document.getElementById('mainTabs').classList.remove('hidden');
+
+            displayEvents();
+            generateQRCodes();
+            updateAllStats();
+            showSection('upload');
+        }
+
+        function deleteEvent(e, eventId) {
+            e.stopPropagation();
+            if (confirm('Delete this event?')) {
+                database.ref('users/' + currentUser.uid + '/events/' + eventId).remove();
+                if (currentEventId === eventId) {
+                    currentEventId = null;
+                    document.getElementById('currentEventInfo').classList.add('hidden');
+                    document.getElementById('mainTabs').classList.add('hidden');
+                }
+            }
+        }
+
+        function saveCurrentEvent() {
+            if (currentEventId) {
+                database.ref('users/' + currentUser.uid + '/events/' + currentEventId + '/attendees').set(attendees);
+            }
+        }
+
+        function showSection(section) {
+            document.querySelectorAll('[id$="Section"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById(section + 'Section').classList.remove('hidden');
+            if (section === 'scanner') updateAttendeeList();
+            if (section === 'reports') updateReports();
+            updateAllStats();
+        }
+
+        function dragOverHandler(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.add('dragover');
+        }
+
+        function dragLeaveHandler(ev) {
+            ev.currentTarget.classList.remove('dragover');
+        }
+
+        function dropHandler(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('dragover');
+            if (ev.dataTransfer.files.length > 0) handleFile(ev.dataTransfer.files[0]);
+        }
+
+        function handleFileSelect(ev) {
+            if (ev.target.files[0]) handleFile(ev.target.files[0]);
+        }
+
+        function handleFile(file) {
+            if (!currentEventId) {
+                showAlert('Please select or create an event first', 'danger');
+                return;
+            }
+
+            if (!file.name.toLowerCase().endsWith('.csv')) {
+                showAlert('Please select a CSV file', 'danger');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => parseCSV(e.target.result);
+            reader.readAsText(file);
+        }
+
+        function parseCSV(text) {
+            const lines = text.split('\n').filter(line => line.trim());
+            if (lines.length < 2) {
+                showAlert('CSV must have header and data rows', 'danger');
+                return;
+            }
+
+            const headers = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/"/g, ''));
+            const nameIndex = headers.findIndex(h => h.includes('name'));
+            const emailIndex = headers.findIndex(h => h.includes('email'));
+
+            if (nameIndex === -1 || emailIndex === -1) {
+                showAlert('CSV must have name and email columns', 'danger');
+                return;
+            }
+
+            attendees = [];
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
+                const name = values[nameIndex];
+                const email = values[emailIndex];
+
+                if (name && email) {
+                    attendees.push({
+                        id: i, name, email,
+                        scanned: false, scannedAt: null, scannedBy: null
+                    });
+                }
+            }
+
+            if (attendees.length === 0) {
+                showAlert('No valid attendees found', 'danger');
+                return;
+            }
+
+            showAlert(`Loaded ${attendees.length} attendees`, 'success');
+            saveCurrentEvent();
+            generateQRCodes();
+            showSection('qrcodes');
+        }
+
+        function loadSampleData() {
+            if (!currentEventId) {
+                showAlert('Select or create an event first', 'danger');
+                return;
+            }
+
+            attendees = [
+                { id: 1, name: 'John Doe', email: 'john@example.com', scanned: false, scannedAt: null, scannedBy: null },
+                { id: 2, name: 'Jane Smith', email: 'jane@example.com', scanned: false, scannedAt: null, scannedBy: null },
+                { id: 3, name: 'Bob Johnson', email: 'bob@example.com', scanned: false, scannedAt: null, scannedBy: null }
+            ];
+
+            showAlert('Sample data loaded', 'success');
+            saveCurrentEvent();
+            generateQRCodes();
+            showSection('qrcodes');
+        }
+
+        function generateQRCodes() {
+            const container = document.getElementById('qrCodesContainer');
+            container.innerHTML = '';
+
+            if (attendees.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #5f6368; grid-column: 1/-1;">Upload CSV first</p>';
+                return;
+            }
+
+            attendees.forEach(attendee => {
+                const qrDiv = document.createElement('div');
+                qrDiv.className = 'qr-item';
+
+                const encodedName = encodeURIComponent(attendee.name);
+                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodedName}&bgcolor=ffffff&color=000000`;
+
+                qrDiv.innerHTML = `
+                    <h3>${attendee.name}</h3>
+                    <div class="email">${attendee.email}</div>
+                    <img src="${qrUrl}" alt="${attendee.name}" id="qr-${attendee.id}" crossorigin="anonymous" />
+                    <button class="btn btn-success" onclick="sendSingleEmail('${attendee.email}', '${attendee.name}', 'qr-${attendee.id}')" style="margin-top: 10px; width: 100%;">
+                        <i class="fas fa-envelope"></i> Email QR
+                    </button>
+                `;
+
+                container.appendChild(qrDiv);
+            });
+        }
+
+        async function sendSingleEmail(email, name, qrImgId) {
+            const method = document.getElementById('emailMethodSelect').value;
+
+            if (method === 'directlink') {
+                sendDirectLinkEmail(email, name, qrImgId);
+            } else {
+                sendEmailJSEmail(email, name, qrImgId);
+            }
+        }
+
+        async function sendAllQREmails() {
+            if (attendees.length === 0) {
+                showAlert('No attendees to email', 'danger');
+                return;
+            }
+
+            const method = document.getElementById('emailMethodSelect').value;
+
+            if (method === 'directlink') {
+                sendAllDirectLinkEmails();
+            } else {
+                sendAllEmailJSEmails();
+            }
+        }
+
+        function sendDirectLinkEmail(email, name, qrImgId) {
+            const eventName = events[currentEventId].name;
+            const qrImg = document.getElementById(qrImgId);
+            const qrUrl = qrImg.src;
+
+            const subject = encodeURIComponent(`Your QR Code for ${eventName}`);
+            const body = encodeURIComponent(`Hi ${name},
+
+This is your QR code for ${eventName}!
+
+🎫 VIEW YOUR QR CODE:
+Click this link: ${qrUrl}
+
+Instructions:
+1. Click the link above to view your QR code
+2. Save the image to your phone
+3. Present it at the event entrance
+
+We look forward to seeing you!
+
+Best regards,
+${currentUser.name}
+
+---
+Event: ${eventName}`);
+
+            window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
+            showAlert(`Email opened for ${name}`, 'success');
+        }
+
+        function sendAllDirectLinkEmails() {
+            if (!confirm(`Open ${attendees.length} email drafts?`)) return;
+
+            showAlert('Opening emails...', 'info');
+
+            attendees.forEach((attendee, index) => {
+                setTimeout(() => {
+                    sendDirectLinkEmail(attendee.email, attendee.name, 'qr-' + attendee.id);
+                }, index * 2000);
+            });
+        }
+
+        async function sendEmailJSEmail(email, name, qrImgId) {
+            if (!emailjsInitialized) {
+                showAlert('EmailJS not configured. Use Direct Link.', 'danger');
+                return;
+            }
+
+            const eventName = events[currentEventId].name;
+            const qrImg = document.getElementById(qrImgId);
+            const qrDataUrl = await getImageDataUrl(qrImg.src);
+
+            try {
+                await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+                    to_email: email,
+                    to_name: name,
+                    event_name: eventName,
+                    qr_code: qrDataUrl,
+                    message: `This is your QR code for ${eventName}.`
+                });
+                showAlert(`Email sent to ${name}!`, 'success');
+            } catch (error) {
+                showAlert(`Failed to send to ${name}`, 'danger');
+            }
+        }
+
+        async function sendAllEmailJSEmails() {
+            if (!emailjsInitialized) {
+                showAlert('EmailJS not configured', 'danger');
+                return;
+            }
+
+            if (!confirm(`Send ${attendees.length} emails?`)) return;
+
+            document.getElementById('emailProgress').classList.remove('hidden');
+            let successCount = 0;
+
+            for (let i = 0; i < attendees.length; i++) {
+                const attendee = attendees[i];
+                const progress = ((i + 1) / attendees.length * 100).toFixed(0);
+
+                document.getElementById('emailProgressText').textContent = `Sending ${i + 1}/${attendees.length}...`;
+                document.getElementById('emailProgressBar').style.width = progress + '%';
+
+                try {
+                    await sendEmailJSEmail(attendee.email, attendee.name, 'qr-' + attendee.id);
+                    successCount++;
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                } catch (e) {}
+            }
+
+            document.getElementById('emailProgress').classList.add('hidden');
+            showAlert(`Sent ${successCount}/${attendees.length}!`, 'success');
+        }
+
+        async function getImageDataUrl(url) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    canvas.getContext('2d').drawImage(img, 0, 0);
+                    resolve(canvas.toDataURL('image/png'));
+                };
+                img.src = url;
+            });
+        }
+
+        function downloadAllQRCodes() {
+            showAlert(`Downloading ${attendees.length} QR codes...`, 'success');
+            attendees.forEach((attendee, index) => {
+                setTimeout(() => {
+                    const encodedName = encodeURIComponent(attendee.name);
+                    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodedName}`;
+
+                    fetch(qrUrl)
+                        .then(r => r.blob())
+                        .then(blob => {
+                            const url = URL.createObjectURL(blob);
+                            const link = document.createElement('a');
+                            link.download = `${attendee.name}_${events[currentEventId].name}_QR.png`;
+                            link.href = url;
+                            link.click();
+                            URL.revokeObjectURL(url);
+                        });
+                }, index * 500);
+            });
+        }
+
+        function printQRCodes() {
+            const eventName = events[currentEventId].name;
+            const printWindow = window.open('', '', 'height=800,width=1000');
+
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>${eventName} - QR Codes</title>
+                    <style>
+                        body { font-family: Arial; padding: 20px; }
+                        h1 { text-align: center; color: #4285f4; }
+                        .qr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+                        .qr-item { text-align: center; page-break-inside: avoid; margin-bottom: 30px; border: 1px solid #ccc; padding: 15px; }
+                        .qr-item img { width: 150px; height: 150px; }
+                        .qr-item h3 { margin: 10px 0 5px 0; font-size: 14px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>${eventName} - QR Codes</h1>
+                    <div class="qr-grid">
+            `);
+
+            attendees.forEach(attendee => {
+                const encodedName = encodeURIComponent(attendee.name);
+                printWindow.document.write(`
+                    <div class="qr-item">
+                        <h3>${attendee.name}</h3>
+                        <p style="font-size: 12px;">${attendee.email}</p>
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodedName}" />
+                    </div>
+                `);
+            });
+
+            printWindow.document.write('</div></body></html>');
+            printWindow.document.close();
+            setTimeout(() => printWindow.print(), 1000);
+        }
+
+        async function startScanning() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                const video = document.getElementById('video');
+                video.srcObject = stream;
+                await video.play();
+
+                document.getElementById('videoContainer').classList.remove('hidden');
+                document.getElementById('startScanBtn').classList.add('hidden');
+                document.getElementById('stopScanBtn').classList.remove('hidden');
+
+                scanningActive = true;
+                requestAnimationFrame(tick);
+            } catch (err) {
+                showAlert('Camera error: ' + err.message, 'danger');
+            }
+        }
+
+        function stopScanning() {
+            scanningActive = false;
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            document.getElementById('videoContainer').classList.add('hidden');
+            document.getElementById('startScanBtn').classList.remove('hidden');
+            document.getElementById('stopScanBtn').classList.add('hidden');
+        }
+
+        function tick() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                canvas.height = video.videoHeight;
+                canvas.width = video.videoWidth;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+                if (code) handleScannedCode(code.data);
+            }
+
+            if (scanningActive) requestAnimationFrame(tick);
+        }
+
+        function handleScannedCode(data) {
+            const attendee = attendees.find(a => a.name === data);
+
+            if (attendee && !attendee.scanned) {
+                attendee.scanned = true;
+                attendee.scannedAt = new Date().toISOString();
+                attendee.scannedBy = currentUser.email;
+
+                showScanAlert(`✅ Scanned: ${attendee.name}`, 'success');
+                updateAttendeeList();
+                updateAllStats();
+                saveCurrentEvent();
+                playBeep();
+            } else if (attendee && attendee.scanned) {
+                showScanAlert(`⚠️ Already scanned: ${attendee.name}`, 'danger');
+            }
+        }
+
+        // NEW: Manual attendance toggle
+        function toggleAttendance(attendeeId) {
+            const attendee = attendees.find(a => a.id === attendeeId);
+            if (!attendee) return;
+
+            attendee.scanned = !attendee.scanned;
+
+            if (attendee.scanned) {
+                attendee.scannedAt = new Date().toISOString();
+                attendee.scannedBy = currentUser.email + ' (manual)';
+                showAlert(`Marked ${attendee.name} as present`, 'success');
+            } else {
+                attendee.scannedAt = null;
+                attendee.scannedBy = null;
+                showAlert(`Marked ${attendee.name} as absent`, 'info');
+            }
+
+            updateAttendeeList();
+            updateAllStats();
+            saveCurrentEvent();
+        }
+
+        function updateAttendeeList() {
+            const list = document.getElementById('attendeeList');
+            list.innerHTML = '';
+
+            attendees.forEach(attendee => {
+                const div = document.createElement('div');
+                div.className = `attendee-item ${attendee.scanned ? 'scanned' : ''}`;
+
+                div.innerHTML = `
+                    <div class="attendee-info">
+                        <h4>${attendee.name}</h4>
+                        <p>${attendee.email}</p>
+                        ${attendee.scannedAt ? `<p>Scanned: ${new Date(attendee.scannedAt).toLocaleString()}</p>` : ''}
+                        ${attendee.scannedBy ? `<p>By: ${attendee.scannedBy}</p>` : ''}
+                    </div>
+                    <div class="attendee-actions">
+                        <div class="status-badge ${attendee.scanned ? 'status-present' : 'status-absent'}">
+                            ${attendee.scanned ? 'Present' : 'Absent'}
+                        </div>
+                        <button class="btn ${attendee.scanned ? 'btn-danger' : 'btn-success'} btn-sm" onclick="toggleAttendance(${attendee.id})">
+                            <i class="fas fa-${attendee.scanned ? 'times' : 'check'}"></i>
+                            ${attendee.scanned ? 'Uncheck' : 'Check In'}
+                        </button>
+                    </div>
+                `;
+
+                list.appendChild(div);
+            });
+        }
+
+        function resetAttendance() {
+            if (confirm('Reset all attendance?')) {
+                attendees.forEach(a => {
+                    a.scanned = false;
+                    a.scannedAt = null;
+                    a.scannedBy = null;
+                });
+                updateAttendeeList();
+                updateAllStats();
+                saveCurrentEvent();
+                showAlert('Attendance reset', 'success');
+            }
+        }
+
+        function updateAllStats() {
+            const total = attendees.length;
+            const scanned = attendees.filter(a => a.scanned).length;
+            const remaining = total - scanned;
+            const percentage = total > 0 ? Math.round((scanned / total) * 100) : 0;
+
+            document.getElementById('totalAttendees').textContent = total;
+            document.getElementById('scannedCount').textContent = scanned;
+            document.getElementById('remainingCount').textContent = remaining;
+            document.getElementById('reportTotal').textContent = total;
+            document.getElementById('reportPresent').textContent = scanned;
+            document.getElementById('reportAbsent').textContent = remaining;
+            document.getElementById('reportPercentage').textContent = percentage + '%';
+        }
+
+        function updateReports() {
+            const tableDiv = document.getElementById('attendanceTable');
+
+            if (attendees.length === 0) {
+                tableDiv.innerHTML = '<p style="text-align: center; color: #5f6368;">No data</p>';
+                return;
+            }
+
+            let html = `<div class="card"><h3 style="margin-bottom: 1rem;">${events[currentEventId].name} Report</h3><div style="overflow-x: auto;"><table style="width: 100%; border-collapse: collapse;"><thead><tr style="background: var(--light);"><th style="padding: 12px; text-align: left; border-bottom: 2px solid var(--border);">Name</th><th style="padding: 12px; text-align: left; border-bottom: 2px solid var(--border);">Email</th><th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">Status</th><th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">Time</th><th style="padding: 12px; text-align: center; border-bottom: 2px solid var(--border);">By</th></tr></thead><tbody>`;
+
+            attendees.forEach(attendee => {
+                const status = attendee.scanned ? 'Present' : 'Absent';
+                const scanTime = attendee.scannedAt ? new Date(attendee.scannedAt).toLocaleString() : '-';
+                const scannedBy = attendee.scannedBy || '-';
+                const rowClass = attendee.scanned ? 'background: #e8f5e8;' : '';
+                html += `<tr style="${rowClass}"><td style="padding: 12px; border-bottom: 1px solid var(--border);">${attendee.name}</td><td style="padding: 12px; border-bottom: 1px solid var(--border);">${attendee.email}</td><td style="padding: 12px; text-align: center; border-bottom: 1px solid var(--border);"><span class="status-badge ${attendee.scanned ? 'status-present' : 'status-absent'}">${status}</span></td><td style="padding: 12px; text-align: center; border-bottom: 1px solid var(--border);">${scanTime}</td><td style="padding: 12px; text-align: center; border-bottom: 1px solid var(--border);">${scannedBy}</td></tr>`;
+            });
+
+            html += '</tbody></table></div></div>';
+            tableDiv.innerHTML = html;
+        }
+
+        function downloadAttendanceReport() {
+            let csv = 'Name,Email,Status,Scan Time,Scanned By,Event\n';
+            attendees.forEach(a => {
+                const status = a.scanned ? 'Present' : 'Absent';
+                const scanTime = a.scannedAt ? new Date(a.scannedAt).toLocaleString() : '';
+                const scannedBy = a.scannedBy || '';
+                csv += `"${a.name}","${a.email}","${status}","${scanTime}","${scannedBy}","${events[currentEventId].name}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = `${events[currentEventId].name}_Report_${new Date().toISOString().split('T')[0]}.csv`;
+            link.href = url;
+            link.click();
+            URL.revokeObjectURL(url);
+            showAlert('Report downloaded', 'success');
+        }
+
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : type === 'info' ? 'info-circle' : 'exclamation-triangle'}"></i>${message}`;
+
+            const container = document.querySelector('.container') || document.querySelector('.login-container');
+            if (container) {
+                container.insertBefore(alertDiv, container.firstChild);
+                setTimeout(() => alertDiv.remove(), 5000);
+            }
+        }
+
+        function showScanAlert(message, type) {
+            const alertEl = document.getElementById('scanAlert');
+            alertEl.className = `alert alert-${type}`;
+            alertEl.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-triangle'}"></i>${message}`;
+            alertEl.classList.remove('hidden');
+            setTimeout(() => alertEl.classList.add('hidden'), 3000);
+        }
+
+        function playBeep() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = 800;
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.1);
+            } catch (e) {}
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        window.onclick = (event) => {
+            document.querySelectorAll('.modal').forEach(modal => {
+                if (event.target === modal) modal.style.display = 'none';
+            });
+        };
+    </script>
+</body>
+</html>
